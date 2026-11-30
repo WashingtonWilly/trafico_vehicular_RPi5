@@ -18,10 +18,10 @@ RPI_GPIO_HOST = os.getenv("RPI_GPIO_HOST", "192.168.0.6").strip()
 RPI_GPIO_PORT = int(os.getenv("RPI_GPIO_PORT", "5055"))
 
 # ─── TIEMPOS DEL CRUCE ADAPTATIVO (SEGUNDOS) ────────────────────────────────
-T_VERDE_VACIO = 10.0   # 0 vehículos en rojo (tiempo base mínimo)
-T_VERDE_MIN = 15.0     # 1 - 2 vehículos en rojo
-T_VERDE_NORMAL = 25.0  # 3 - 5 vehículos en rojo (y modo normal fijo)
-T_VERDE_MAX = 30.0     # 6+ vehículos en rojo (tope máximo de congestión)
+T_VERDE_VACIO = 10.0   # 0 - 10 vehículos en rojo (tiempo base mínimo)
+T_VERDE_MIN = 15.0     # 10 - 15 vehículos en rojo
+T_VERDE_NORMAL = 20.0  # 15 - 20 vehículos en rojo (y modo normal fijo)
+T_VERDE_MAX = 30.0     # 20+ vehículos en rojo (tope máximo de congestión)
 T_AMARILLO = 3.0       # Amarillo fijo de seguridad
 T_TODO_ROJO = 1.0      # Todo-Rojo de despeje entre fases
 
