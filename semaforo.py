@@ -19,9 +19,9 @@ RPI_GPIO_PORT = int(os.getenv("RPI_GPIO_PORT", "5055"))
 
 # ─── TIEMPOS DEL CRUCE ADAPTATIVO (SEGUNDOS) ────────────────────────────────
 T_VERDE_VACIO = 10.0   # 0 - 10 vehículos en rojo (tiempo base mínimo)
-T_VERDE_MIN = 15.0     # 10 - 15 vehículos en rojo
-T_VERDE_NORMAL = 20.0  # 15 - 20 vehículos en rojo (y modo normal fijo)
-T_VERDE_MAX = 30.0     # 20+ vehículos en rojo (tope máximo de congestión)
+T_VERDE_MIN = 15.0     # 11 - 15 vehículos en rojo
+T_VERDE_NORMAL = 20.0  # 16 - 20 vehículos en rojo (y modo normal fijo)
+T_VERDE_MAX = 30.0     # 21+ vehículos en rojo (tope máximo de congestión)
 T_AMARILLO = 3.0       # Amarillo fijo de seguridad
 T_TODO_ROJO = 1.0      # Todo-Rojo de despeje entre fases
 
@@ -35,11 +35,11 @@ CARGAS_ORDEN = ("Sin tráfico", "Normal", "Congestión", "Auto")
 
 def calcular_tiempo_verde_s1(n_detenidos):
     """Devuelve el tiempo de verde asignado según vehículos detenidos en rojo."""
-    if n_detenidos <= 0:
+    if n_detenidos <= 10:
         return T_VERDE_VACIO
-    if n_detenidos <= 2:
+    if n_detenidos <= 15:
         return T_VERDE_MIN
-    if n_detenidos <= 5:
+    if n_detenidos <= 20:
         return T_VERDE_NORMAL
     return T_VERDE_MAX
 

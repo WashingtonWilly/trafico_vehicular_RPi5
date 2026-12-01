@@ -27,6 +27,8 @@ except ImportError:
 from semaforo import (
     ControladorCruceAdaptativo,
     SemaforoController,
+    T_VERDE_NORMAL,
+    calcular_tiempo_verde_s1,
     crear_semaforos_fisicos,
     get_remote_gpio_client,
 )
@@ -1318,7 +1320,7 @@ class ModernCameraApp(ctk.CTk):
         self.lbl_mini_semaforo.grid(row=0, column=0, padx=4, pady=(3, 1))
 
         self.lbl_mini_count = ctk.CTkLabel(
-            self.left_mini_card, text="ROJO: 0 veh | PK: 0\nVERDE: 25s",
+            self.left_mini_card, text=f"ROJO: 0 veh | PK: 0\nVERDE: {int(T_VERDE_NORMAL)}s",
             font=self.font_s, text_color=C_TEXT, corner_radius=0, justify="center")
         self.lbl_mini_count.grid(row=1, column=0, padx=4, pady=(0, 4))
 
@@ -1401,7 +1403,7 @@ class ModernCameraApp(ctk.CTk):
         self.roi_switch.grid(row=0, column=1, padx=6, pady=(6, 3), sticky="w")
 
         self.label_count = ctk.CTkLabel(
-            det_frame, text="ROJO: 0 veh | PK: 0\nVERDE: 25s",
+            det_frame, text=f"ROJO: 0 veh | PK: 0\nVERDE: {int(T_VERDE_NORMAL)}s",
             font=self.font_s, text_color=C_TEXT, corner_radius=0, justify="left")
         self.label_count.grid(row=1, column=0, columnspan=2, padx=6, pady=2, sticky="w")
 
@@ -1507,7 +1509,7 @@ class ModernCameraApp(ctk.CTk):
         hdr.grid_columnconfigure(0, weight=1)
 
         self.lbl_cruce_modo = ctk.CTkLabel(
-            hdr, text="MODO: NORMAL (25.0s)", font=self.font_s, text_color=C_BLUE, corner_radius=0
+            hdr, text=f"MODO: NORMAL ({T_VERDE_NORMAL:.1f}s)", font=self.font_s, text_color=C_BLUE, corner_radius=0
         )
         self.lbl_cruce_modo.grid(row=0, column=0, padx=6, pady=2, sticky="w")
 
@@ -1571,7 +1573,7 @@ class ModernCameraApp(ctk.CTk):
 
             lbl_sub = ctk.CTkLabel(
                 info_col,
-                text="VEH: 0 | VERDE: 25.0s",
+                text=f"VEH: 0 | VERDE: {T_VERDE_NORMAL:.1f}s",
                 font=self.font_s, text_color=C_MUTED, anchor="w", corner_radius=0
             )
             lbl_sub.grid(row=1, column=0, sticky="w")
@@ -1586,7 +1588,7 @@ class ModernCameraApp(ctk.CTk):
             lbl_luz.grid(row=0, column=0, sticky="e")
 
             lbl_t = ctk.CTkLabel(
-                right_col, text="25.0s", font=self.font_lcd, text_color=C_TEXT,
+                right_col, text=f"{T_VERDE_NORMAL:.1f}s", font=self.font_lcd, text_color=C_TEXT,
                 anchor="e", width=58, corner_radius=0
             )
             lbl_t.grid(row=1, column=0, sticky="e")
@@ -1689,7 +1691,7 @@ class ModernCameraApp(ctk.CTk):
                     text_color=C_GREEN,
                 )
             else:
-                self.lbl_cruce_modo.configure(text="MODO: NORMAL (25.0s)", text_color=C_BLUE)
+                self.lbl_cruce_modo.configure(text=f"MODO: NORMAL ({T_VERDE_NORMAL:.1f}s)", text_color=C_BLUE)
 
             fase_txt = {
                 "F1_VERDE": "F1: S1 IDA",
@@ -1722,7 +1724,13 @@ class ModernCameraApp(ctk.CTk):
             for sid in (1, 2, 3):
                 src_asig = self.sem_source_map.get(sid, "Ninguna")
                 cola = estado[f"cola_s{sid}"]
-                verde_asig = estado[f"ultimo_verde_s{sid}"]
+                luz_sid = estado[f"s{sid}"]
+                if estado["modo"] == "ADAPTATIVO" and luz_sid == "ROJO":
+                    verde_asig = calcular_tiempo_verde_s1(cola)
+                elif estado["modo"] == "NORMAL":
+                    verde_asig = T_VERDE_NORMAL
+                else:
+                    verde_asig = estado[f"ultimo_verde_s{sid}"]
                 if src_asig == "Ninguna":
                     sub_txt = f"SIN CÁMARA | VERDE: {verde_asig:.1f}s"
                 else:
@@ -2587,7 +2595,7 @@ class ModernCameraApp(ctk.CTk):
         if not self._yolo_active:
             with self._yolo_lock:
                 self._latest_yolo_boxes = []
-            self._set_count_labels("ROJO: 0 veh | PK: 0\nVERDE: 25s", C_TEXT)
+            self._set_count_labels(f"ROJO: 0 veh | PK: 0\nVERDE: {int(T_VERDE_NORMAL)}s", C_TEXT)
             self._log_terminal("IA", "YOLOv11n DESACTIVADO (CRUCE EN MODO NORMAL)")
             return
 
@@ -2617,7 +2625,7 @@ class ModernCameraApp(ctk.CTk):
             self.local_model = YOLO(model_path)
             self._ensure_yolo_worker()
             self._ui_call(lambda: self._set_count_labels(
-                "ROJO: 0 veh | PK: 0\nVERDE: 25s", C_TEXT))
+                f"ROJO: 0 veh | PK: 0\nVERDE: {int(T_VERDE_NORMAL)}s", C_TEXT))
             self._log_terminal("IA", "YOLOv11n CARGADO EXITOSAMENTE")
         except Exception as e:
             err_msg = str(e)
@@ -2742,7 +2750,7 @@ class ModernCameraApp(ctk.CTk):
                 for sid in sids_en_rojo:
                     self.cruce.registrar_detenidos(sid, total_rojo)
 
-                green_calc = int(self.cruce.get_estado()[f"ultimo_verde_s{active_sid}"])
+                green_calc = int(calcular_tiempo_verde_s1(total_rojo))
                 sem_tag = ",".join(f"S{s}" for s in sids_en_rojo)
                 label_text = f"ROJO: {total_rojo} veh | PK: {parqueados_count}\n{sem_tag} VERDE: {green_calc}s"
 
